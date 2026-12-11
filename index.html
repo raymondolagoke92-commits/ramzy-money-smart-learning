@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17130d">
+<title>RAMZY MØÑËY SMART LEARNING</title>
+<style>
+:root{--bg:#100f0c;--panel:#1c1a16;--gold:#d9ad48;--muted:#bdb5a5;--line:#51452d;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px system-ui,Arial,sans-serif}
+header{padding:22px 18px;background:linear-gradient(130deg,#17130d,#48351b,#17130d);border-bottom:1px solid #80622b}
+.brand{color:var(--gold);letter-spacing:2px;font-weight:800;font-size:13px}.brandname{font-size:24px;font-weight:850;margin:4px 0}.tag{color:#e8d5a9;font-size:12px}
+main{max-width:850px;margin:auto;padding:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin:14px 0}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 8px;color:var(--gold)}
+small,.muted{color:var(--muted)}label{display:block;font-size:13px;margin:12px 0 5px}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #685733;background:#111;color:white;font-size:15px}
+button{border:0;border-radius:10px;padding:11px 15px;background:var(--gold);color:#17130b;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:#30291d;color:#f4dfae;border:1px solid #6e5930}
+button:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 0}nav button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}
+.tile{padding:14px;background:#242016;border:1px solid #55452a;border-radius:12px}
+.hidden{display:none!important}.status{padding:10px;border-radius:9px;background:#282317;color:#f2d995;margin:10px 0;font-size:13px}
+#notice{white-space:pre-wrap}.lesson{padding:12px 0;border-bottom:1px solid #4b402d}
+footer{text-align:center;color:#9f9788;font-size:12px;padding:22px}
+a{color:#e8c46f}
+</style>
+</head>
+<body>
+<header><div class="brand">♛ RAMZY MØÑËY</div><div class="brandname">SMART LEARNING</div><div class="tag">LEARN • PRACTISE • EXCEL</div></header>
+<main>
+<div id="notice" class="status">Welcome! Connect to the internet to use your learning account.</div>
+<section id="auth" class="card">
+<h2>Student account</h2><p class="muted">Register for free or sign in to continue.</p>
+<div class="row"><button id="showRegister">Create account</button><button class="secondary" id="showLogin">Sign in</button></div>
+<form id="registerForm">
+<label>Full name</label><input id="fullName" required maxlength="80" autocomplete="name">
+<label>Email</label><input id="regEmail" type="email" required autocomplete="email">
+<label>Password (at least 6 characters)</label><input id="regPassword" type="password" minlength="6" required autocomplete="new-password">
+<label>School name (optional)</label><input id="school" maxlength="120">
+<label>School level</label><select id="level"><option>Primary</option><option>JSS</option><option>SSS</option></select>
+<label>Class</label><select id="className"></select>
+<label>Preferred language</label><select id="language"><option>English</option><option>Yoruba</option><option>Hausa</option><option>Igbo</option></select>
+<p class="muted"><small>Use an email address you are allowed to use. Ask a parent or guardian for help if needed.</small></p>
+<button type="submit">Register free</button>
+</form>
+<form id="loginForm" class="hidden">
+<label>Email</label><input id="loginEmail" type="email" required autocomplete="email">
+<label>Password</label><input id="loginPassword" type="password" required autocomplete="current-password">
+<button type="submit">Sign in</button>
+</form>
+</section>
+<section id="app" class="hidden">
+<div class="card"><div class="row" style="align-items:center"><div style="flex:2"><h2 id="hello">Welcome!</h2><p class="muted" id="profileLine"></p></div><button class="secondary" id="logout">Sign out</button></div></div>
+<nav><button data-view="home">Home</button><button data-view="lessons">Study notes</button><button data-view="cbt">CBT practice</button><button data-view="premium">Premium</button><button data-view="profile">My profile</button></nav>
+<div id="view"></div>
+</section>
+</main>
+<footer>RAMZY MØÑËY SMART LEARNING · Learning for everyone</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC9OZ9DPCtBm4DB4xnkyfgploWEoHvCqio",
+  authDomain: "ramzy-money-smart-learning.firebaseapp.com",
+  projectId: "ramzy-money-smart-learning",
+  storageBucket: "ramzy-money-smart-learning.firebasestorage.app",
+  messagingSenderId: "303550247500",
+  appId: "1:303550247500:web:6a2db4c7925531c8e33ae9",
+  measurementId: "G-H0WMVCWV2X"
+};
+
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const notice = (msg, bad=false) => { $("notice").textContent=msg; $("notice").style.color=bad?"#ffb4a9":"#f2d995"; };
+const classes = {Primary:["Primary 1","Primary 2","Primary 3","Primary 4","Primary 5","Primary 6"],JSS:["JSS 1","JSS 2","JSS 3"],SSS:["SSS 1","SSS 2","SSS 3"]};
+function fillClasses(){const level=$("level").value, select=$("className");select.innerHTML="";classes[level].forEach(c=>{let o=document.createElement("option");o.textContent=c;select.append(o);});}
+$("level").addEventListener("change",fillClasses);fillClasses();
+$("showRegister").onclick=()=>{$("registerForm").classList.remove("hidden");$("loginForm").classList.add("hidden");};
+$("showLogin").onclick=()=>{$("loginForm").classList.remove("hidden");$("registerForm").classList.add("hidden");};
+$("registerForm").addEventListener("submit",async e=>{
+ e.preventDefault();try{
+  const cred=await createUserWithEmailAndPassword(auth,$("regEmail").value.trim(),$("regPassword").value);
+  await updateProfile(cred.user,{displayName:$("fullName").value.trim()});
+  await setDoc(doc(db,"users",cred.user.uid),{
+   fullName:$("fullName").value.trim(),email:cred.user.email,school:$("school").value.trim(),
+   level:$("level").value,className:$("className").value,language:$("language").value,
+   role:"student",createdAt:serverTimestamp()
+  });
+  notice("Your free student account has been created.");
+ }catch(err){notice(friendly(err),true);}
+});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);notice("Signed in successfully.");}catch(err){notice(friendly(err),true);}});
+$("logout").onclick=()=>signOut(auth).catch(e=>notice(friendly(e),true));
+function friendly(e){const map={"auth/email-already-in-use":"This email already has an account.","auth/invalid-email":"Please check the email address.","auth/weak-password":"Choose a password with at least 6 characters.","auth/invalid-credential":"Email or password is incorrect.","auth/network-request-failed":"Network connection failed. Check your internet."};return map[e.code]||("Could not complete the request: "+e.message);}
+onAuthStateChanged(auth,async user=>{
+ if(!user){$("auth").classList.remove("hidden");$("app").classList.add("hidden");return;}
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ let profile={fullName:user.displayName||"Student",level:"",className:"",language:"English"};
+ try{const snap=await getDoc(doc(db,"users",user.uid));if(snap.exists())profile={...profile,...snap.data()};}catch(e){notice("Signed in, but profile could not load. Check Firestore rules.",true);}
+ $("hello").textContent="Welcome, "+profile.fullName+"!";$("profileLine").textContent=[profile.className,profile.language].filter(Boolean).join(" • ");
+ render("home",profile);
+});
+const subjects=["Mathematics","English Language","Basic Science","Social Studies","PHE","CCA","Computer Studies","Agricultural Science","Civic Education","History"];
+function render(which,profile={}){
+ const v=$("view");
+ if(which==="home"){v.innerHTML=`<div class="card"><h2>Your learning dashboard</h2><p class="muted">Choose a section and keep learning at your own pace.</p><div class="grid"><div class="tile">📚<br><b>Study notes</b></div><div class="tile">📝<br><b>CBT practice</b></div><div class="tile">🌍<br><b>4 languages</b></div><div class="tile">🏆<br><b>Progress</b></div></div></div><div class="card"><h3>Subjects</h3><div class="grid">${subjects.map(s=>`<div class="tile">${s}</div>`).join("")}</div></div>`;}
+ if(which==="lessons"){v.innerHTML=`<div class="card"><h2>Study notes</h2><p class="muted">Your selected class: ${safe(profile.className||"Not selected")}</p>${subjects.map(s=>`<div class="lesson"><b>${s}</b><div class="muted"><small>Lesson materials will appear here when published by the teaching team.</small></div></div>`).join("")}</div>`;}
+ if(which==="cbt"){v.innerHTML=`<div class="card"><h2>Sample CBT practice</h2><p>What is 8 × 7?</p><div id="answers" class="grid">${["54","56","64","48"].map((a,i)=>`<button class="secondary answer" data-a="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join("")}</div><p id="quizResult" class="status hidden"></p><p class="muted"><small>This is a sample question. Official exams and saved scores will be added with the question bank.</small></p></div>`;v.querySelectorAll(".answer").forEach(b=>b.onclick=()=>{const r=$("quizResult");r.classList.remove("hidden");r.textContent=Number(b.dataset.a)===1?"Correct! 8 × 7 = 56.":"Not quite. The correct answer is 56.";});}
+ if(which==="premium"){v.innerHTML=`<div class="card"><h2>✦ Premium courses</h2><p class="muted">Registration and basic learning are free. Optional premium lessons may be purchased when checkout is securely configured.</p><div class="tile"><b>Advanced Mathematics</b><p class="muted">Extra guided lessons and practice.</p><small>Premium · Coming soon</small></div><br><div class="tile"><b>Examination Preparation</b><p class="muted">Additional revision materials.</p><small>Premium · Coming soon</small></div><p class="muted"><small>No payment is collected in this starter version.</small></p></div>`;}
+ if(which==="profile"){v.innerHTML=`<div class="card"><h2>My profile</h2><p><b>Name:</b> ${safe(profile.fullName||auth.currentUser?.displayName||"Student")}</p><p><b>Email:</b> ${safe(auth.currentUser?.email||"")}</p><p><b>School:</b> ${safe(profile.school||"Not provided")}</p><p><b>Class:</b> ${safe(profile.className||"Not selected")}</p><p><b>Language:</b> ${safe(profile.language||"English")}</p><p><b>Account type:</b> Student</p></div>`;}
+}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",async()=>{let p={};if(auth.currentUser){const s=await getDoc(doc(db,"users",auth.currentUser.uid));if(s.exists())p=s.data();}render(b.dataset.view,p);}));
+</script>
+</body></html>
